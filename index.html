@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>drivers license - Piano Acústico & M-VAVE SMK-25</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --error: #ef4444;
+      --key-white: #ffffff;
+      --key-black: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100dvh;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 10px 12px 14px;
+      gap: 8px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: var(--primary);
+      color: #0f172a;
+      border-color: var(--primary);
+    }
+
+    button.midi-btn.connected {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--success);
+      color: #86efac;
+    }
+
+    button.midi-btn.waiting {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .section-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 6px 9px;
+      border-radius: 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* Chords Display */
+    .chords-row {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--surface-2);
+      border-radius: 14px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .card.current.hit-ok {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.16);
+    }
+
+    .card.current.hit-err {
+      border-color: var(--error);
+      background: rgba(239, 68, 68, 0.16);
+    }
+
+    .card.next.prep {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .card-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .chord-main {
+      font-size: clamp(2rem, 6.2vw, 2.8rem);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--text);
+      margin: 2px 0;
+    }
+
+    .chord-notes {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.06em;
+    }
+
+    .chord-next-val {
+      font-size: clamp(1.35rem, 4.4vw, 1.85rem);
+      font-weight: 800;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card.next.prep .chord-next-val {
+      color: var(--accent);
+    }
+
+    .status-pill {
+      position: absolute;
+      top: 7px;
+      right: 9px;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    /* Beats & Lyrics */
+    .mid-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .beats {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .beat-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      transition: transform 0.1s, background 0.1s;
+    }
+
+    .beat-dot.active {
+      background: var(--primary);
+      transform: scale(1.25);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+
+    .beat-dot.active.warn {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    }
+
+    .lyrics-box {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.7);
+      border-radius: 12px;
+      padding: 9px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 56px;
+    }
+
+    .lyric-line {
+      font-size: clamp(1rem, 3.4vw, 1.25rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .lyric-next {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* SMK-25 Exact 25-Key Layout (2 Octaves: C3 to C5 -> 15 White Keys + 10 Black Keys) */
+    .piano-wrap {
+      width: 100%;
+      height: 27dvh;
+      max-height: 165px;
+      min-height: 110px;
+      background: #090d16;
+      border-radius: 12px;
+      padding: 6px;
+      border: 1px solid var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .piano {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      gap: 2px;
+    }
+
+    .white-key {
+      flex: 1;
+      height: 100%;
+      background: var(--key-white);
+      border-radius: 0 0 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      position: relative;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.08s;
+    }
+
+    .white-key .note-lbl {
+      color: #475569;
+      font-size: 0.7rem;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .white-key .finger-badge {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #0f172a;
+      font-size: 0.74rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      pointer-events: none;
+    }
+
+    .white-key.target {
+      background: #bae6fd;
+    }
+
+    .white-key.midi-pressed {
+      background: #86efac;
+    }
+
+    .white-key.midi-wrong {
+      background: #fca5a5;
+    }
+
+    .black-key {
+      position: absolute;
+      top: 0;
+      width: 4.5%;
+      height: 58%;
+      background: var(--key-black);
+      border: 1px solid #334155;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.08s;
+    }
+
+    .black-key .note-lbl {
+      color: #cbd5e1;
+      font-size: 0.56rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .black-key .finger-badge {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #0f172a;
+      font-size: 0.66rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 3px;
+      pointer-events: none;
+    }
+
+    .black-key.target {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .black-key.target .note-lbl {
+      color: #ffffff;
+    }
+
+    .black-key.midi-pressed {
+      background: #16a34a;
+    }
+
+    .black-key.midi-wrong {
+      background: #dc2626;
+    }
+
+    .bk-db3 { left: 4.4%; }
+    .bk-eb3 { left: 11.1%; }
+    .bk-gb3 { left: 24.4%; }
+    .bk-ab3 { left: 31.1%; }
+    .bk-bb3 { left: 37.8%; }
+
+    .bk-db4 { left: 51.1%; }
+    .bk-eb4 { left: 57.8%; }
+    .bk-gb4 { left: 71.1%; }
+    .bk-ab4 { left: 77.8%; }
+    .bk-bb4 { left: 84.4%; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Controls -->
+    <div class="topbar">
+      <div class="controls-group">
+        <button id="btnPlay" aria-label="Play/Pause">▶</button>
+        <button id="btnPrev" aria-label="Anterior">⏮</button>
+        <button id="btnNext" aria-label="Próxima">⏭</button>
+      </div>
+
+      <div class="section-badge" id="sectionName">INTRO</div>
+
+      <div class="controls-group">
+        <button id="btnWait" title="Modo Treino: espera tocar o acorde certo">⏸🎯</button>
+        <button id="btnSpeed">1x</button>
+        <button id="btnSound" class="active">🔊</button>
+        <button id="btnMidi" class="midi-btn">🎹 SMK-25</button>
+      </div>
+    </div>
+
+    <!-- Chord Cards -->
+    <div class="chords-row">
+      <div class="card current" id="currentCard">
+        <span class="card-label">AGORA</span>
+        <span class="status-pill" id="midiStatusIcon"></span>
+        <div class="chord-main" id="chordName">Bb</div>
+        <div class="chord-notes" id="chordNotes">F • Bb • D</div>
+      </div>
+
+      <div class="card next" id="nextCard">
+        <span class="card-label">PRÓXIMO</span>
+        <div class="chord-next-val" id="nextChordName">→ Bb</div>
+      </div>
+    </div>
+
+    <!-- Beats & Lyrics -->
+    <div class="mid-stage">
+      <div class="beats" id="beatsContainer">
+        <div class="beat-dot" data-beat="0"></div>
+        <div class="beat-dot" data-beat="1"></div>
+        <div class="beat-dot" data-beat="2"></div>
+        <div class="beat-dot" data-beat="3"></div>
+      </div>
+
+      <div class="lyrics-box">
+        <div class="lyric-line" id="lyricCurrent">♪ ♪ ♪ ♪</div>
+        <div class="lyric-next" id="lyricNext">I got my driver's license last week</div>
+      </div>
+    </div>
+
+    <!-- Exact 25-Key M-VAVE SMK-25 Layout (C3 [48] to C5 [72]) -->
+    <div class="piano-wrap">
+      <div class="piano" id="pianoDiagram">
+        <div class="white-key" data-midi="48" data-pc="0"><span class="note-lbl">C</span></div>
+        <div class="white-key" data-midi="50" data-pc="2"><span class="note-lbl">D</span></div>
+        <div class="white-key" data-midi="52" data-pc="4"><span class="note-lbl">E</span></div>
+        <div class="white-key" data-midi="53" data-pc="5"><span class="note-lbl">F</span></div>
+        <div class="white-key" data-midi="55" data-pc="7"><span class="note-lbl">G</span></div>
+        <div class="white-key" data-midi="57" data-pc="9"><span class="note-lbl">A</span></div>
+        <div class="white-key" data-midi="59" data-pc="11"><span class="note-lbl">B</span></div>
+
+        <div class="white-key" data-midi="60" data-pc="0"><span class="note-lbl">C</span></div>
+        <div class="white-key" data-midi="62" data-pc="2"><span class="note-lbl">D</span></div>
+        <div class="white-key" data-midi="64" data-pc="4"><span class="note-lbl">E</span></div>
+        <div class="white-key" data-midi="65" data-pc="5"><span class="note-lbl">F</span></div>
+        <div class="white-key" data-midi="67" data-pc="7"><span class="note-lbl">G</span></div>
+        <div class="white-key" data-midi="69" data-pc="9"><span class="note-lbl">A</span></div>
+        <div class="white-key" data-midi="71" data-pc="11"><span class="note-lbl">B</span></div>
+
+        <div class="white-key" data-midi="72" data-pc="0"><span class="note-lbl">C</span></div>
+
+        <div class="black-key bk-db3" data-midi="49" data-pc="1"><span class="note-lbl">Db</span></div>
+        <div class="black-key bk-eb3" data-midi="51" data-pc="3"><span class="note-lbl">Eb</span></div>
+        <div class="black-key bk-gb3" data-midi="54" data-pc="6"><span class="note-lbl">Gb</span></div>
+        <div class="black-key bk-ab3" data-midi="56" data-pc="8"><span class="note-lbl">Ab</span></div>
+        <div class="black-key bk-bb3" data-midi="58" data-pc="10"><span class="note-lbl">Bb</span></div>
+
+        <div class="black-key bk-db4" data-midi="61" data-pc="1"><span class="note-lbl">Db</span></div>
+        <div class="black-key bk-eb4" data-midi="63" data-pc="3"><span class="note-lbl">Eb</span></div>
+        <div class="black-key bk-gb4" data-midi="66" data-pc="6"><span class="note-lbl">Gb</span></div>
+        <div class="black-key bk-ab4" data-midi="68" data-pc="8"><span class="note-lbl">Ab</span></div>
+        <div class="black-key bk-bb4" data-midi="70" data-pc="10"><span class="note-lbl">Bb</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHORDS = {
+      "Bb": {
+        label: "Bb",
+        notesText: "F • Bb • D",
+        midis: [53, 58, 62],
+        pcs: [5, 10, 2],
+        fingers: { 53: "1", 58: "2", 62: "5" },
+        freqs: [174.61, 233.08, 293.66]
+      },
+      "Gm": {
+        label: "Gm",
+        notesText: "G • Bb • D",
+        midis: [55, 58, 62],
+        pcs: [7, 10, 2],
+        fingers: { 55: "1", 58: "2", 62: "5" },
+        freqs: [196.00, 233.08, 293.66]
+      },
+      "Eb": {
+        label: "Eb",
+        notesText: "G • Bb • Eb",
+        midis: [55, 58, 63],
+        pcs: [7, 10, 3],
+        fingers: { 55: "1", 58: "2", 63: "5" },
+        freqs: [196.00, 233.08, 311.13]
+      },
+      "F": {
+        label: "F",
+        notesText: "F • A • C",
+        midis: [53, 57, 60],
+        pcs: [5, 9, 0],
+        fingers: { 53: "1", 57: "3", 60: "5" },
+        freqs: [174.61, 220.00, 261.63]
+      },
+      "Dm": {
+        label: "Dm",
+        notesText: "F • A • D",
+        midis: [53, 57, 62],
+        pcs: [5, 9, 2],
+        fingers: { 53: "1", 57: "2", 62: "5" },
+        freqs: [174.61, 220.00, 293.66]
+      },
+      "Cm": {
+        label: "Cm",
+        notesText: "G • C • Eb",
+        midis: [55, 60, 63],
+        pcs: [7, 0, 3],
+        fingers: { 55: "1", 60: "3", 63: "5" },
+        freqs: [196.00, 261.63, 311.13]
+      }
+    };
+
+    const SONG = [
+      // INTRO (4 bars)
+      { sec: "INTRO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "INTRO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "INTRO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "INTRO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+
+      // VERSE 1 - Part A (8 bars: 2 Bb + 2 Gm + 2 Eb + 2 Bb)
+      { sec: "VERSO 1", chord: "Bb", lyric: "I got my driver's license last week" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "Just like we always talked about" },
+      { sec: "VERSO 1", chord: "Gm", lyric: "'Cause you were so excited for me" },
+      { sec: "VERSO 1", chord: "Gm", lyric: "To finally drive up to your house" },
+      { sec: "VERSO 1", chord: "Eb", lyric: "But today I drove through the suburbs" },
+      { sec: "VERSO 1", chord: "Eb", lyric: "Crying 'cause you weren't around" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+
+      // VERSE 1 - Part B (8 bars)
+      { sec: "VERSO 1", chord: "Bb", lyric: "And you're probably with that blonde girl" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "Who always made me doubt" },
+      { sec: "VERSO 1", chord: "Gm", lyric: "She's so much older than me" },
+      { sec: "VERSO 1", chord: "Gm", lyric: "She's everything I'm insecure about" },
+      { sec: "VERSO 1", chord: "Eb", lyric: "Yeah, today I drove through the suburbs" },
+      { sec: "VERSO 1", chord: "Eb", lyric: "'Cause how could I ever love someone else?" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "VERSO 1", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+
+      // CHORUS 1 (12 bars)
+      { sec: "REFRÃO", chord: "Eb", lyric: "And I know we weren't perfect" },
+      { sec: "REFRÃO", chord: "Eb", lyric: "But I've never felt this way for no one" },
+      { sec: "REFRÃO", chord: "Bb", lyric: "And I just can't imagine" },
+      { sec: "REFRÃO", chord: "Bb", lyric: "How you could be so okay now that I'm gone" },
+      { sec: "REFRÃO", chord: "Gm", lyric: "Guess you didn't mean what you wrote" },
+      { sec: "REFRÃO", chord: "F",  lyric: "In that song about me" },
+      { sec: "REFRÃO", chord: "Bb", lyric: "'Cause you said forever," },
+      { sec: "REFRÃO", chord: "Dm", lyric: "Now I drive alone past your street" },
+      { sec: "REFRÃO", chord: "Eb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "REFRÃO", chord: "Cm", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "REFRÃO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "REFRÃO", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+
+      // VERSE 2 (8 bars)
+      { sec: "VERSO 2", chord: "Bb", lyric: "And all my friends are tired" },
+      { sec: "VERSO 2", chord: "Bb", lyric: "Of hearing how much I miss you, but" },
+      { sec: "VERSO 2", chord: "Gm", lyric: "I kinda feel sorry for them" },
+      { sec: "VERSO 2", chord: "Gm", lyric: "'Cause they'll never know you the way that I do" },
+      { sec: "VERSO 2", chord: "Eb", lyric: "Yeah, today I drove through the suburbs" },
+      { sec: "VERSO 2", chord: "Eb", lyric: "And pictured I was driving home to you" },
+      { sec: "VERSO 2", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "VERSO 2", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+
+      // CHORUS 2 (10 bars -> straight into Bridge Gm)
+      { sec: "REFRÃO 2", chord: "Eb", lyric: "And I know we weren't perfect" },
+      { sec: "REFRÃO 2", chord: "Eb", lyric: "But I've never felt this way for no one" },
+      { sec: "REFRÃO 2", chord: "Bb", lyric: "And I just can't imagine" },
+      { sec: "REFRÃO 2", chord: "Bb", lyric: "How you could be so okay now that I'm gone" },
+      { sec: "REFRÃO 2", chord: "Gm", lyric: "Guess you didn't mean what you wrote" },
+      { sec: "REFRÃO 2", chord: "F",  lyric: "In that song about me" },
+      { sec: "REFRÃO 2", chord: "Bb", lyric: "'Cause you said forever," },
+      { sec: "REFRÃO 2", chord: "Dm", lyric: "Now I drive alone past your street" },
+      { sec: "REFRÃO 2", chord: "Eb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "REFRÃO 2", chord: "Cm", lyric: "♪ ♪ ♪ ♪" },
+
+      // BRIDGE (16 bars)
+      { sec: "PONTE", chord: "Gm", lyric: "Red lights, stop signs" },
+      { sec: "PONTE", chord: "Gm", lyric: "Red lights, stop signs" },
+      { sec: "PONTE", chord: "Eb", lyric: "I still see your face in the white cars, front yards" },
+      { sec: "PONTE", chord: "Eb", lyric: "I still see your face in the white cars, front yards" },
+      { sec: "PONTE", chord: "Bb", lyric: "Can't drive past the places we used to go to" },
+      { sec: "PONTE", chord: "Bb", lyric: "Can't drive past the places we used to go to" },
+      { sec: "PONTE", chord: "F",  lyric: "'Cause I still love you, babe" },
+      { sec: "PONTE", chord: "F",  lyric: "(Ooh, ooh, ooh, ooh)" },
+
+      { sec: "PONTE", chord: "Gm", lyric: "Sidewalks we crossed" },
+      { sec: "PONTE", chord: "Gm", lyric: "Sidewalks we crossed" },
+      { sec: "PONTE", chord: "Eb", lyric: "I still hear your voice in the traffic, we're laughing" },
+      { sec: "PONTE", chord: "Eb", lyric: "I still hear your voice in the traffic, we're laughing" },
+      { sec: "PONTE", chord: "Bb", lyric: "Over all the noise" },
+      { sec: "PONTE", chord: "Bb", lyric: "Over all the noise" },
+      { sec: "PONTE", chord: "F",  lyric: "God, I'm so blue, know we're through" },
+      { sec: "PONTE", chord: "F",  lyric: "But I still love you, babe" },
+
+      // FINAL CHORUS & OUTRO (12 bars)
+      { sec: "FINAL", chord: "Eb", lyric: "I know we weren't perfect" },
+      { sec: "FINAL", chord: "Eb", lyric: "But I've never felt this way for no one" },
+      { sec: "FINAL", chord: "Bb", lyric: "And I just can't imagine" },
+      { sec: "FINAL", chord: "Bb", lyric: "How you could be so okay now that I'm gone" },
+      { sec: "FINAL", chord: "Gm", lyric: "'Cause you didn't mean what you wrote" },
+      { sec: "FINAL", chord: "F",  lyric: "In that song about me" },
+      { sec: "FINAL", chord: "Bb", lyric: "'Cause you said forever," },
+      { sec: "FINAL", chord: "Dm", lyric: "Now I drive alone past your street" },
+      { sec: "FINAL", chord: "Eb", lyric: "Yeah, you said forever," },
+      { sec: "FINAL", chord: "Cm", lyric: "Now I drive alone past your street" },
+      { sec: "FINAL", chord: "Bb", lyric: "♪ ♪ ♪ ♪" },
+      { sec: "FINAL", chord: "Bb", lyric: "FIM" }
+    ];
+
+    // State
+    let currentMeasure = 0;
+    let currentBeat = 0;
+    let isPlaying = false;
+    let waitMode = false;
+    let waitingForChord = false;
+    let speedMultiplier = 1.0;
+    let soundEnabled = true;
+    let timerId = null;
+    const BASE_BPM = 72;
+
+    // MIDI & Touch Active Notes State
+    let midiAccess = null;
+    let activeMidiNotes = new Set();
+    let activeTouchNotes = new Set();
+    let sustainPedalDown = false;
+    const sustainedVoices = new Set();
+
+    // =========================================================================
+    // STUDIO ACOUSTIC GRAND PIANO ENGINE (Zero Clipping / Clean Polyphonic Bus)
+    // =========================================================================
+    let audioCtx = null;
+    let masterBus = null;
+    let reverbNode = null;
+    const activeVoices = new Map();
+
+    function createRoomImpulse(ctx, duration = 1.6, decay = 2.8) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          const env = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+      }
+      return impulse;
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const preGain = audioCtx.createGain();
+        preGain.gain.setValueAtTime(0.68, audioCtx.currentTime);
+
+        const limiter = audioCtx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        limiter.knee.setValueAtTime(14, audioCtx.currentTime);
+        limiter.ratio.setValueAtTime(12, audioCtx.currentTime);
+        limiter.attack.setValueAtTime(0.002, audioCtx.currentTime);
+        limiter.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+        reverbNode = audioCtx.createConvolver();
+        reverbNode.buffer = createRoomImpulse(audioCtx, 1.5, 3.0);
+
+        const reverbFilter = audioCtx.createBiquadFilter();
+        reverbFilter.type = "lowpass";
+        reverbFilter.frequency.setValueAtTime(2400, audioCtx.currentTime);
+
+        const reverbGain = audioCtx.createGain();
+        reverbGain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+
+        preGain.connect(limiter);
+        preGain.connect(reverbNode);
+        reverbNode.connect(reverbFilter);
+        reverbFilter.connect(reverbGain);
+        reverbGain.connect(limiter);
+
+        limiter.connect(audioCtx.destination);
+        masterBus = preGain;
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function midiToFreq(midiNote) {
+      return 440 * Math.pow(2, (midiNote - 69) / 12);
+    }
+
+    function startPianoNote(noteId, freq, velocity = 0.75) {
+      const ctx = ensureAudioCtx();
+      stopPianoNote(noteId, true);
+
+      const now = ctx.currentTime;
+      const v = Math.max(0.15, Math.min(1.0, velocity));
+
+      const noteGain = ctx.createGain();
+      const bodyFilter = ctx.createBiquadFilter();
+
+      bodyFilter.type = "lowpass";
+      const startCutoff = Math.min(3400, freq * (2.6 + v * 3.8));
+      const sustainCutoff = Math.max(260, freq * 1.25);
+      bodyFilter.frequency.setValueAtTime(startCutoff, now);
+      bodyFilter.frequency.exponentialRampToValueAtTime(sustainCutoff, now + 1.6);
+      bodyFilter.Q.setValueAtTime(0.7, now);
+
+      const partials = [
+        { mult: 1.0,    type: "sine",     weight: 0.56 },
+        { mult: 1.0012, type: "sine",     weight: 0.24 },
+        { mult: 0.9988, type: "triangle", weight: 0.16 },
+        { mult: 2.0,    type: "sine",     weight: 0.14 * v },
+        { mult: 3.0,    type: "sine",     weight: 0.05 * v }
+      ];
+
+      const oscs = partials.map((p) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = p.type;
+        osc.frequency.setValueAtTime(freq * p.mult, now);
+        g.gain.setValueAtTime(p.weight, now);
+        osc.connect(g);
+        g.connect(bodyFilter);
+        osc.start(now);
+        return osc;
+      });
+
+      const hammerOsc = ctx.createOscillator();
+      const hammerGain = ctx.createGain();
+      hammerOsc.type = "sine";
+      hammerOsc.frequency.setValueAtTime(freq * 4.02, now);
+      hammerOsc.frequency.exponentialRampToValueAtTime(freq, now + 0.025);
+      hammerGain.gain.setValueAtTime(0.06 * v, now);
+      hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
+      hammerOsc.connect(hammerGain);
+      hammerGain.connect(masterBus);
+      hammerOsc.start(now);
+      hammerOsc.stop(now + 0.035);
+
+      const peak = 0.07 + v * 0.11;
+      noteGain.gain.setValueAtTime(0.0001, now);
+      noteGain.gain.linearRampToValueAtTime(peak, now + 0.008);
+      noteGain.gain.exponentialRampToValueAtTime(peak * 0.52, now + 0.35);
+      noteGain.gain.exponentialRampToValueAtTime(0.0004, now + 3.6);
+
+      bodyFilter.connect(noteGain);
+      noteGain.connect(masterBus);
+
+      activeVoices.set(noteId, {
+        release: () => {
+          const t = ctx.currentTime;
+          noteGain.gain.cancelScheduledValues(t);
+          noteGain.gain.setValueAtTime(Math.max(0.0004, noteGain.gain.value), t);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+          oscs.forEach((o) => {
+            try { o.stop(t + 0.26); } catch (e) {}
+          });
+        }
+      });
+    }
+
+    function stopPianoNote(noteId, force = false) {
+      if (!force && sustainPedalDown) {
+        sustainedVoices.add(noteId);
+        return;
+      }
+      const voice = activeVoices.get(noteId);
+      if (voice) {
+        voice.release();
+        activeVoices.delete(noteId);
+      }
+    }
+
+    function releaseSustainedNotes() {
+      sustainedVoices.forEach((noteId) => {
+        if (!activeMidiNotes.has(parseInt(noteId.replace("midi-", ""), 10))) {
+          stopPianoNote(noteId, true);
+        }
+      });
+      sustainedVoices.clear();
+    }
+
+    function playPianoPulse(freqs, velocity = 0.45, duration = 0.42) {
+      if (!soundEnabled) return;
+      const ctx = ensureAudioCtx();
+      const now = ctx.currentTime;
+
+      freqs.forEach((freq) => {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(freq * 3.0, now);
+        filter.frequency.exponentialRampToValueAtTime(freq * 1.15, now + duration);
+
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.001, now);
+
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.25, now);
+
+        const peak = 0.045 * velocity;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0002, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(subGain);
+        subGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterBus);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration);
+        osc2.stop(now + duration);
+      });
+    }
+
+    // DOM Elements
+    const btnPlay = document.getElementById("btnPlay");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnWait = document.getElementById("btnWait");
+    const btnSpeed = document.getElementById("btnSpeed");
+    const btnSound = document.getElementById("btnSound");
+    const btnMidi = document.getElementById("btnMidi");
+    const sectionName = document.getElementById("sectionName");
+    const currentCard = document.getElementById("currentCard");
+    const nextCard = document.getElementById("nextCard");
+    const chordName = document.getElementById("chordName");
+    const chordNotes = document.getElementById("chordNotes");
+    const nextChordName = document.getElementById("nextChordName");
+    const midiStatusIcon = document.getElementById("midiStatusIcon");
+    const lyricCurrent = document.getElementById("lyricCurrent");
+    const lyricNext = document.getElementById("lyricNext");
+    const beatDots = document.querySelectorAll(".beat-dot");
+    const keyEls = document.querySelectorAll("[data-midi]");
+
+    function render() {
+      const m = SONG[currentMeasure];
+      const nextM = SONG[currentMeasure + 1] || null;
+      const chordObj = CHORDS[m.chord];
+
+      sectionName.textContent = m.sec;
+      chordName.textContent = chordObj.label;
+      chordNotes.textContent = chordObj.notesText;
+
+      if (nextM) {
+        nextChordName.textContent = "→ " + nextM.chord;
+      } else {
+        nextChordName.textContent = "✓";
+      }
+
+      const isChangingNext = nextM && nextM.chord !== m.chord;
+      const isPrepBeat = isPlaying && isChangingNext && currentBeat >= 2;
+      nextCard.classList.toggle("prep", isPrepBeat);
+
+      beatDots.forEach((dot, idx) => {
+        dot.classList.toggle("active", idx === currentBeat);
+        dot.classList.toggle("warn", idx === currentBeat && isPrepBeat);
+      });
+
+      lyricCurrent.textContent = m.lyric;
+      lyricNext.textContent = nextM ? nextM.lyric : "";
+
+      renderKeyboard(chordObj);
+    }
+
+    function renderKeyboard(chordObj) {
+      const allPressedNotes = new Set([...activeMidiNotes, ...activeTouchNotes]);
+      const pressedPCs = new Set();
+      allPressedNotes.forEach((n) => pressedPCs.add(n % 12));
+
+      keyEls.forEach((el) => {
+        const midiNum = parseInt(el.getAttribute("data-midi"), 10);
+        const pc = parseInt(el.getAttribute("data-pc"), 10);
+        const isExactTarget = chordObj.midis.includes(midiNum);
+
+        const isPressedExact = allPressedNotes.has(midiNum);
+        const isPressedTransposed = !isPressedExact && pressedPCs.has(pc) && isExactTarget;
+
+        el.classList.remove("target", "midi-pressed", "midi-wrong");
+        const existingBadge = el.querySelector(".finger-badge");
+        if (existingBadge) existingBadge.remove();
+
+        if (isPressedExact || isPressedTransposed) {
+          if (chordObj.pcs.includes(pc)) {
+            el.classList.add("midi-pressed");
+          } else {
+            el.classList.add("midi-wrong");
+          }
+        } else if (isExactTarget) {
+          el.classList.add("target");
+        }
+
+        if (isExactTarget && chordObj.fingers[midiNum]) {
+          const badge = document.createElement("div");
+          badge.className = "finger-badge";
+          badge.textContent = chordObj.fingers[midiNum];
+          el.insertBefore(badge, el.firstChild);
+        }
+      });
+
+      evaluateMidiMatch(chordObj, pressedPCs);
+    }
+
+    function evaluateMidiMatch(chordObj, pressedPCs) {
+      currentCard.classList.remove("hit-ok", "hit-err");
+      midiStatusIcon.textContent = "";
+
+      if (pressedPCs.size === 0) return;
+
+      const targetSet = new Set(chordObj.pcs);
+      let hasWrongNote = false;
+      pressedPCs.forEach((pc) => {
+        if (!targetSet.has(pc)) hasWrongNote = true;
+      });
+
+      if (hasWrongNote) {
+        currentCard.classList.add("hit-err");
+        midiStatusIcon.textContent = "✕";
+        midiStatusIcon.style.color = "var(--error)";
+      } else if (pressedPCs.size === targetSet.size) {
+        currentCard.classList.add("hit-ok");
+        midiStatusIcon.textContent = "✓";
+        midiStatusIcon.style.color = "var(--success)";
+
+        if (waitingForChord) {
+          waitingForChord = false;
+          subStep = 1;
+          const eighthIntervalMs = (30 / (BASE_BPM * speedMultiplier)) * 1000;
+          timerId = setInterval(tickSubStep, eighthIntervalMs);
+        }
+      }
+    }
+
+    // Touch / Click support on on-screen 25 keys
+    keyEls.forEach((el) => {
+      const midiNum = parseInt(el.getAttribute("data-midi"), 10);
+      const voiceKey = "touch-" + midiNum;
+
+      const pressKey = (e) => {
+        e.preventDefault();
+        if (!activeTouchNotes.has(midiNum)) {
+          activeTouchNotes.add(midiNum);
+          startPianoNote(voiceKey, midiToFreq(midiNum), 0.72);
+          renderKeyboard(CHORDS[SONG[currentMeasure].chord]);
+        }
+      };
+
+      const releaseKey = (e) => {
+        if (e) e.preventDefault();
+        if (activeTouchNotes.has(midiNum)) {
+          activeTouchNotes.delete(midiNum);
+          stopPianoNote(voiceKey, true);
+          renderKeyboard(CHORDS[SONG[currentMeasure].chord]);
+        }
+      };
+
+      el.addEventListener("pointerdown", pressKey);
+      el.addEventListener("pointerup", releaseKey);
+      el.addEventListener("pointerleave", releaseKey);
+      el.addEventListener("pointercancel", releaseKey);
+    });
+
+    let subStep = 0;
+
+    function tickSubStep() {
+      const m = SONG[currentMeasure];
+      const chordObj = CHORDS[m.chord];
+      const isDownbeat = subStep % 2 === 0;
+      currentBeat = Math.floor(subStep / 2);
+
+      if (waitMode && subStep === 0) {
+        const prevM = currentMeasure > 0 ? SONG[currentMeasure - 1] : null;
+        const isNewChord = !prevM || prevM.chord !== m.chord;
+        if (isNewChord) {
+          const allPressedNotes = new Set([...activeMidiNotes, ...activeTouchNotes]);
+          const pressedPCs = new Set();
+          allPressedNotes.forEach((n) => pressedPCs.add(n % 12));
+          const alreadyHolding = chordObj.pcs.every((pc) => pressedPCs.has(pc)) && pressedPCs.size === chordObj.pcs.length;
+
+          if (!alreadyHolding) {
+            waitingForChord = true;
+            clearInterval(timerId);
+            timerId = null;
+            render();
+            return;
+          }
+        }
+      }
+
+      const vel = subStep === 0 ? 0.95 : (isDownbeat ? 0.72 : 0.50);
+      playPianoPulse(chordObj.freqs, vel, 0.38);
+
+      if (isDownbeat) {
+        render();
+      }
+
+      subStep++;
+      if (subStep >= 8) {
+        subStep = 0;
+        if (currentMeasure < SONG.length - 1) {
+          currentMeasure++;
+        } else {
+          stopPlayback();
+          currentMeasure = 0;
+          currentBeat = 0;
+          render();
+        }
+      }
+    }
+
+    function startPlayback() {
+      if (isPlaying) return;
+      isPlaying = true;
+      waitingForChord = false;
+      btnPlay.textContent = "⏸";
+      btnPlay.classList.add("active");
+
+      const eighthIntervalMs = (30 / (BASE_BPM * speedMultiplier)) * 1000;
+      tickSubStep();
+      if (!waitingForChord) {
+        timerId = setInterval(tickSubStep, eighthIntervalMs);
+      }
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      waitingForChord = false;
+      btnPlay.textContent = "▶";
+      btnPlay.classList.remove("active");
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function restartTimerIfPlaying() {
+      if (isPlaying && !waitingForChord) {
+        clearInterval(timerId);
+        const eighthIntervalMs = (30 / (BASE_BPM * speedMultiplier)) * 1000;
+        timerId = setInterval(tickSubStep, eighthIntervalMs);
+      }
+    }
+
+    btnPlay.addEventListener("click", () => {
+      if (isPlaying) stopPlayback();
+      else startPlayback();
+    });
+
+    btnWait.addEventListener("click", () => {
+      waitMode = !waitMode;
+      btnWait.classList.toggle("active", waitMode);
+      if (!waitMode && waitingForChord && isPlaying) {
+        waitingForChord = false;
+        const eighthIntervalMs = (30 / (BASE_BPM * speedMultiplier)) * 1000;
+        timerId = setInterval(tickSubStep, eighthIntervalMs);
+      }
+    });
+
+    btnPrev.addEventListener("click", () => {
+      const currentSec = SONG[currentMeasure].sec;
+      let target = currentMeasure - 1;
+      while (target > 0 && SONG[target].sec === currentSec) {
+        target--;
+      }
+      const prevSec = SONG[Math.max(0, target)].sec;
+      while (target > 0 && SONG[target - 1].sec === prevSec) {
+        target--;
+      }
+      currentMeasure = Math.max(0, target);
+      subStep = 0;
+      currentBeat = 0;
+      waitingForChord = false;
+      render();
+    });
+
+    btnNext.addEventListener("click", () => {
+      const currentSec = SONG[currentMeasure].sec;
+      let target = currentMeasure + 1;
+      while (target < SONG.length - 1 && SONG[target].sec === currentSec) {
+        target++;
+      }
+      currentMeasure = Math.min(SONG.length - 1, target);
+      subStep = 0;
+      currentBeat = 0;
+      waitingForChord = false;
+      render();
+    });
+
+    btnSpeed.addEventListener("click", () => {
+      if (speedMultiplier === 1.0) {
+        speedMultiplier = 0.75;
+        btnSpeed.textContent = "0.75x";
+        btnSpeed.classList.add("active");
+      } else {
+        speedMultiplier = 1.0;
+        btnSpeed.textContent = "1x";
+        btnSpeed.classList.remove("active");
+      }
+      restartTimerIfPlaying();
+    });
+
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? "🔊" : "🔇";
+      btnSound.classList.toggle("active", soundEnabled);
+    });
+
+    // Web MIDI Setup tailored for M-VAVE SMK-25
+    function handleMidiMessage(event) {
+      const [status, data1, data2] = event.data;
+      const command = status & 0xf0;
+      const channel = status & 0x0f;
+
+      if (channel === 9) return;
+
+      if (command === 0x90 && data2 > 0) {
+        const voiceKey = "midi-" + data1;
+        activeMidiNotes.add(data1);
+        startPianoNote(voiceKey, midiToFreq(data1), data2 / 127);
+        renderKeyboard(CHORDS[SONG[currentMeasure].chord]);
+      } else if (command === 0x80 || (command === 0x90 && data2 === 0)) {
+        const voiceKey = "midi-" + data1;
+        activeMidiNotes.delete(data1);
+        stopPianoNote(voiceKey, false);
+        renderKeyboard(CHORDS[SONG[currentMeasure].chord]);
+      } else if (command === 0xb0 && data1 === 64) {
+        sustainPedalDown = data2 >= 64;
+        if (!sustainPedalDown) releaseSustainedNotes();
+      }
+    }
+
+    function bindMidiInputs(access) {
+      let smkFound = false;
+      let anyCount = 0;
+      access.inputs.forEach((input) => {
+        input.onmidimessage = handleMidiMessage;
+        anyCount++;
+        if (input.name && /smk|m-vave|mvave|sinco/i.test(input.name)) {
+          smkFound = true;
+        }
+      });
+      btnMidi.classList.remove("waiting", "connected");
+      if (anyCount > 0) {
+        btnMidi.classList.add("connected");
+        btnMidi.textContent = smkFound ? "🎹 SMK-25" : "🎹 OK";
+      } else {
+        btnMidi.classList.add("waiting");
+        btnMidi.textContent = "🎹 ...";
+      }
+    }
+
+    btnMidi.addEventListener("click", async () => {
+      ensureAudioCtx();
+      if (!navigator.requestMIDIAccess) {
+        btnMidi.textContent = "🎹 N/A";
+        return;
+      }
+      try {
+        btnMidi.classList.add("waiting");
+        btnMidi.textContent = "🎹 ...";
+        midiAccess = await navigator.requestMIDIAccess();
+        bindMidiInputs(midiAccess);
+        midiAccess.onstatechange = () => bindMidiInputs(midiAccess);
+      } catch (err) {
+        btnMidi.classList.remove("waiting");
+        btnMidi.textContent = "🎹 Erro";
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
